@@ -13,6 +13,7 @@ import {
   onSnapshot,
   orderBy,
   query,
+  deleteDoc,
 } from "firebase/firestore";
 import { db } from "../API/firebase";
 
@@ -37,6 +38,40 @@ const Home: React.FC = () => {
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const activeChat = chats.find((c) => c.id === activeChatId);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    if (activeChatId) {
+      localStorage.setItem("activeChatId", activeChatId);
+    }
+  }, [activeChatId]);
+
+  const handleRenameChat = async (id: string, newTitle: string) => {
+    if (!userId) return;
+
+    try {
+      const chatRef = doc(db, "users", userId, "chats", id);
+      await updateDoc(chatRef, { title: newTitle });
+    } catch (error) {
+      console.error("Gagal rename:", error);
+    }
+  };
+
+  const handleDeleteChat = async (id: string) => {
+    if (!userId) return;
+
+    const confirmDelete = window.confirm("Hapus chat ini?");
+    if (!confirmDelete) return;
+
+    try {
+      await deleteDoc(doc(db, "users", userId, "chats", id));
+      if (activeChatId === id) {
+        setActiveChatId(null);
+      }
+    } catch (error) {
+      console.error("Gagal menghapus:", error);
+    }
+  };
 
   // 🔥 AUTH + REALTIME CHAT LIST
   useEffect(() => {
@@ -52,7 +87,7 @@ const Home: React.FC = () => {
 
       const q = query(
         collection(db, "users", user.uid, "chats"),
-        orderBy("createdAt", "asc")
+        orderBy("createdAt", "desc")
       );
 
       const unsubChats = onSnapshot(q, (snap) => {
@@ -62,8 +97,13 @@ const Home: React.FC = () => {
         }));
 
         setChats(loaded);
-        if (!activeChatId && loaded.length > 0) {
-          setActiveChatId(loaded.at(-1)!.id);
+
+        const lastId = localStorage.getItem("activeChatId");
+
+        if (lastId && loaded.some((c) => c.id === lastId)) {
+          setActiveChatId(lastId);
+        } else if (loaded.length > 0) {
+          setActiveChatId(loaded[0].id);
         }
       });
 
@@ -71,7 +111,7 @@ const Home: React.FC = () => {
     });
 
     return () => unsubAuth();
-  }, [activeChatId]);
+  }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -97,12 +137,20 @@ const Home: React.FC = () => {
 
   // 🚀 KIRIM PESAN
   const handleSubmit = async () => {
-    if (!question.trim() || !userId) return;
+    if (!question.trim()) return;
+
+    if (!userId) {
+      alert("Silakan login dulu untuk mulai chat");
+      return;
+    }
     setLoading(true);
 
     let chatId = activeChatId;
     const currentQuestion = question; // Simpan ke variabel agar tidak hilang saat setQuestion("")
     setQuestion("");
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+    }
 
     // 1. Jika belum ada chat ID, buat dokumen baru
     if (!chatId) {
@@ -132,9 +180,11 @@ const Home: React.FC = () => {
     });
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/ask", {
+      const response = await fetch("/api/ask", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           messages: [...currentMessages, newUserMessage],
         }),
@@ -170,6 +220,8 @@ const Home: React.FC = () => {
         activeChatId={activeChatId}
         onSelectChat={setActiveChatId}
         onNewChat={handleNewChat}
+        onDeleteChat={handleDeleteChat} // Pasang di sini
+        onRenameChat={handleRenameChat}
       />
 
       {/* CHAT AREA */}
@@ -232,6 +284,7 @@ const Home: React.FC = () => {
             <div className="group relative flex flex-col w-full bg-[#f0f4f9] rounded-[28px] transition-all focus-within:bg-white focus-within:shadow-lg border border-transparent focus-within:border-gray-200">
               {/* Area Textarea */}
               <textarea
+                ref={textareaRef}
                 rows={1}
                 className="w-full px-6 pt-4 pb-2 bg-transparent text-base outline-none resize-none placeholder-gray-500 text-gray-800 min-h-[56px]"
                 placeholder="Type your message here..."
