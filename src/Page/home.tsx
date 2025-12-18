@@ -213,7 +213,7 @@ const Home: React.FC = () => {
   };
 
   return (
-    <div className="flex h-screen bg-gray-100 overflow-hidden">
+    <div className="flex h-[100dvh] bg-gray-100 overflow-hidden">
       {/* SIDEBAR (JANGAN DISENTUH 😤) */}
       <Sidebar
         chats={chats}
@@ -225,7 +225,7 @@ const Home: React.FC = () => {
       />
 
       {/* CHAT AREA */}
-      <main className="flex-1 flex flex-col bg-gray-50 h-screen overflow-hidden">
+      <main className="flex-1 flex flex-col bg-gray-50 h-[100dvh] overflow-hidden">
         {/* HEADER */}
         <div className="h-16 border-b border-gray-200 bg-white flex items-center px-6 font-semibold shrink-0">
           {/* Isi header kamu di sini */}

@@ -116,7 +116,7 @@ const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       <aside
-        className={`h-screen bg-white border-r border-gray-200 flex flex-col transition-all duration-300 fixed md:relative z-40 ${
+        className={`h-[100dvh] bg-white border-r border-gray-200 flex flex-col transition-all duration-300 fixed md:relative z-40 ${
           isOpen ? "w-64" : "w-0 overflow-hidden"
         }`}
       >
